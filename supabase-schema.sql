@@ -21,8 +21,8 @@ create table if not exists public.issues (
 alter table public.profiles enable row level security;
 alter table public.issues enable row level security;
 create policy "Profiles readable by authenticated users" on public.profiles for select to authenticated using (true);
-create policy "Users create own profile" on public.profiles for insert to authenticated with check (auth.uid() = id);
-create policy "Users update own profile" on public.profiles for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
+-- Profile rows are created by the trusted auth trigger. No client-side role updates are allowed.
+-- Promote an administrator manually in the Supabase SQL Editor after signup.
 create policy "Authenticated users view issues" on public.issues for select to authenticated using (true);
 create policy "Users create own issues" on public.issues for insert to authenticated with check (auth.uid() = user_id);
 create policy "Owners or admins update issues" on public.issues for update to authenticated using (
