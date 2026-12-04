@@ -65,9 +65,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
   }catch(_){notice('Issue saved. Email notification service is not reachable right now.');}
  };
  if(page==='issues.html'||page==='manage.html'){
-  let q=db.from('issues').select('*').order('created_at',{ascending:false});if(!isAdmin)q=q.eq('user_id',identity.user.id);const {data:issues,error}=await q;
+  const isAdmin=identity.profile.role==='admin';
+  let q=db.from('issues').select('*').order('created_at',{ascending:false});
+  if(!isAdmin)q=q.eq('user_id',identity.user.id);
+  const {data:issues,error}=await q;
   if(error){notice(error.message);return;}
-  const isAdmin=identity.profile.role==='admin',target=$('#issueList');
+  const target=$('#issueList');
   if(target)target.innerHTML=(issues||[]).map(x=>'<article class="card"><h3>'+safe(x.title)+'</h3><p>'+safe(x.category)+' · '+safe(x.location)+' · '+safe(x.priority)+'</p><p>'+safe(x.description)+'</p><p><b>Status:</b> '+safe(x.status)+'</p>'+(isAdmin?'<label>Update status <select data-id="'+x.id+'" class="statusSelect"><option '+(x.status==='Pending'?'selected':'')+'>Pending</option><option '+(x.status==='In Progress'?'selected':'')+'>In Progress</option><option '+(x.status==='Resolved'?'selected':'')+'>Resolved</option></select></label>':'')+'</article>').join('')||'No issues found.';
   document.querySelectorAll('.statusSelect').forEach(sel=>sel.onchange=async()=>{
    const {error}=await db.from('issues').update({status:sel.value,updated_at:new Date().toISOString()}).eq('id',sel.dataset.id);
