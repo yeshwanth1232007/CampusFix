@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
  if(page==='dashboard.html'||page==='index.html'){
   const who=identity||await loadIdentity();
   if(who){
-   const {data:issues=[],error}=await db.from('issues').select('*').order('created_at',{ascending:false});
+   let q=db.from('issues').select('*').order('created_at',{ascending:false});if(who.profile.role!=='admin')q=q.eq('user_id',who.user.id);const {data:issues=[],error}=await q;
    if(error){notice(error.message);return;}
    $('#welcome')&&($('#welcome').textContent='Welcome, '+(who.profile.full_name||who.profile.username||who.user.email));
    $('#total')&&($('#total').textContent=issues.length);
@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   }catch(_){notice('Issue saved. Email notification service is not reachable right now.');}
  };
  if(page==='issues.html'||page==='manage.html'){
-  const {data:issues,error}=await db.from('issues').select('*').order('created_at',{ascending:false});
+  let q=db.from('issues').select('*').order('created_at',{ascending:false});if(!isAdmin)q=q.eq('user_id',identity.user.id);const {data:issues,error}=await q;
   if(error){notice(error.message);return;}
   const isAdmin=identity.profile.role==='admin',target=$('#issueList');
   if(target)target.innerHTML=(issues||[]).map(x=>'<article class="card"><h3>'+safe(x.title)+'</h3><p>'+safe(x.category)+' · '+safe(x.location)+' · '+safe(x.priority)+'</p><p>'+safe(x.description)+'</p><p><b>Status:</b> '+safe(x.status)+'</p>'+(isAdmin?'<label>Update status <select data-id="'+x.id+'" class="statusSelect"><option '+(x.status==='Pending'?'selected':'')+'>Pending</option><option '+(x.status==='In Progress'?'selected':'')+'>In Progress</option><option '+(x.status==='Resolved'?'selected':'')+'>Resolved</option></select></label>':'')+'</article>').join('')||'No issues found.';
