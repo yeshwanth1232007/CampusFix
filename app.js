@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    $('#pending')&&($('#pending').textContent=issues.filter(x=>x.status==='Pending').length);
    $('#progress')&&($('#progress').textContent=issues.filter(x=>x.status==='In Progress').length);
    $('#resolved')&&($('#resolved').textContent=issues.filter(x=>x.status==='Resolved').length);
-   $('#recent')&&($('#recent').innerHTML=issues.slice(0,5).map(x=>'<article class="card"><b>'+safe(x.title)+'</b><p>'+safe(x.location)+' · '+safe(x.status)+'</p></article>').join('')||'No reports yet.');
+   $('#recent')&&($('#recent').innerHTML=issues.slice(0,5).map(x=>'<article class="card"><b>'+safe(x.title)+'</b><p>'+safe(x.location)+' · '+safe(x.status)+'</p><small>Reported: '+formatDateTime(x.created_at)+'</small></article>').join('')||'No reports yet.');
   }else if(page==='index.html')location.href='login.html';
  }
  const form=$('#issueForm');if(form)form.onsubmit=async e=>{
@@ -71,11 +71,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const {data:issues,error}=await q;
   if(error){notice(error.message);return;}
   const target=$('#issueList');
-  if(target)target.innerHTML=(issues||[]).map(x=>'<article class="card"><h3>'+safe(x.title)+'</h3><p>'+safe(x.category)+' · '+safe(x.location)+' · '+safe(x.priority)+'</p><p>'+safe(x.description)+'</p><p><b>Status:</b> '+safe(x.status)+'</p>'+(isAdmin?'<label>Update status <select data-id="'+x.id+'" class="statusSelect"><option '+(x.status==='Pending'?'selected':'')+'>Pending</option><option '+(x.status==='In Progress'?'selected':'')+'>In Progress</option><option '+(x.status==='Resolved'?'selected':'')+'>Resolved</option></select></label>':'')+'</article>').join('')||'No issues found.';
+  if(target)target.innerHTML=(issues||[]).map(x=>'<article class="card"><h3>'+safe(x.title)+'</h3><p>'+safe(x.category)+' · '+safe(x.location)+' · '+safe(x.priority)+'</p><p>'+safe(x.description)+'</p><p><b>Status:</b> '+safe(x.status)+'</p><p><b>Reported on:</b> '+formatDateTime(x.created_at)+'</p><p><b>Last updated:</b> '+formatDateTime(x.updated_at||x.created_at)+'</p>'+(isAdmin?'<label>Update status <select data-id="'+x.id+'" class="statusSelect"><option '+(x.status==='Pending'?'selected':'')+'>Pending</option><option '+(x.status==='In Progress'?'selected':'')+'>In Progress</option><option '+(x.status==='Resolved'?'selected':'')+'>Resolved</option></select></label>':'')+'</article>').join('')||'No issues found.';
   document.querySelectorAll('.statusSelect').forEach(sel=>sel.onchange=async()=>{
    const {error}=await db.from('issues').update({status:sel.value,updated_at:new Date().toISOString()}).eq('id',sel.dataset.id);
    if(error)notice(error.message);else notice('Issue status updated.');
   });
  }
 });
+function formatDateTime(value){if(!value)return 'Not available';const date=new Date(value);if(Number.isNaN(date.getTime()))return 'Not available';return new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata',timeZoneName:'short'}).format(date);}
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
